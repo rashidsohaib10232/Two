@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title id="pageTitle">Bikey Store — Two Wheeler Transport</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --primary: #E63946;
+      --primary-dark: #c1121f;
+      --primary-light: #FF6B6B;
+      --dark: #1a1a2e;
+      --dark2: #16213e;
+      --accent: #F4A261;
+      --cream: #FFF5F5;
+      --card-shadow: 0 4px 28px rgba(230,57,70,0.12);
+    }
+    * { box-sizing: border-box; }
+    body { font-family: 'Noto Sans', sans-serif; background: var(--cream); }
+    h1,h2,h3,.font-display { font-family: 'Rajdhani', sans-serif; }
+
+    .navbar { background: linear-gradient(135deg, var(--dark) 0%, var(--dark2) 100%); }
+    .hero-bg {
+      background: linear-gradient(135deg, var(--dark) 0%, #2d1b2e 40%, var(--primary-dark) 100%);
+      position: relative; overflow: hidden;
+    }
+    .hero-bg::before {
+      content: ''; position: absolute; inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M40 0L0 40L40 80L80 40z'/%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .service-card {
+      background: #fff; border-radius: 20px; box-shadow: var(--card-shadow);
+      border: 1.5px solid rgba(230,57,70,0.10); transition: transform 0.2s, box-shadow 0.2s; overflow: hidden;
+    }
+    .service-card:hover { transform: translateY(-6px); box-shadow: 0 14px 44px rgba(230,57,70,0.22); }
+    .card-header-bar { height: 6px; }
+
+    .btn-book {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; border: none; border-radius: 12px;
+      font-family: 'Rajdhani', sans-serif; font-size: 1.05rem; font-weight: 700;
+      padding: 11px 24px; cursor: pointer; width: 100%;
+      transition: all 0.2s; letter-spacing: 0.5px;
+    }
+    .btn-book:hover { transform: scale(1.02); box-shadow: 0 4px 18px rgba(230,57,70,0.4); }
+    .btn-book:active { transform: scale(0.98); }
+    .btn-book:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; z-index: 50;
+      background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 24px;
+      width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.35);
+      animation: modalIn 0.28s cubic-bezier(0.34,1.56,0.64,1);
+      position: relative;
+    }
+    @keyframes modalIn {
+      from { transform: scale(0.88) translateY(24px); opacity: 0; }
+      to   { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .form-input {
+      width: 100%; padding: 10px 14px;
+      border: 1.5px solid #e5e7eb; border-radius: 10px;
+      font-family: 'Noto Sans', sans-serif; font-size: 0.95rem;
+      outline: none; transition: border-color 0.2s;
+    }
+    .form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(230,57,70,0.12); }
+
+    .toast {
+      position: fixed; bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #1a1a2e; color: #fff; padding: 12px 20px;
+      border-radius: 12px; font-size: 0.9rem; z-index: 999;
+      transition: transform 0.35s; max-width: min(440px, calc(100vw - 32px));
+      text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,0.3); line-height: 1.45;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.success { background: #15803d; }
+    .toast.error   { background: #dc2626; }
+
+    .wa-fab {
+      position: fixed; bottom: 28px; right: 20px; z-index: 40;
+      width: 58px; height: 58px; border-radius: 50%;
+      background: #25D366; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.7rem; box-shadow: 0 4px 20px rgba(37,211,102,0.45);
+      text-decoration: none; transition: transform 0.2s;
+    }
+    .wa-fab:hover { transform: scale(1.1); }
+
+    .step-circle {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; font-family: 'Rajdhani', sans-serif; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.15rem; flex-shrink: 0;
+    }
+
+    .faq-item { border-bottom: 1px solid #f0e8e0; }
+    .faq-question {
+      cursor: pointer; font-family: 'Rajdhani', sans-serif;
+      font-weight: 600; padding: 16px 0; font-size: 1.05rem;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .faq-answer { display: none; padding-bottom: 16px; color: #555; line-height: 1.7; }
+    .faq-item.open .faq-answer { display: block; }
+    .faq-icon { transition: transform 0.25s; color: var(--primary); }
+    .faq-item.open .faq-icon { transform: rotate(180deg); }
+
+    .badge {
+      display: inline-block; font-size: 0.72rem; font-weight: 700;
+      padding: 3px 12px; border-radius: 999px; letter-spacing: 0.3px;
+    }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #f5f5f5; }
+    ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar sticky top-0 z-30 shadow-lg">
+  <div class="max-w-6xl mx-auto px-4 min-h-14 py-2 flex flex-wrap items-center justify-between gap-2">
+    <a href="#" class="flex items-center gap-2">
+      <i class="fa-solid fa-motorcycle text-red-400 text-xl"></i>
+      <span class="font-display text-white text-xl font-bold tracking-wide" id="navBrandName">Bikey Store</span>
+    </a>
+    <div class="flex items-center gap-4">
+      <a href="#services" class="text-white/80 text-sm hover:text-white transition">Services</a>
+      <a href="status.html" class="text-white/80 text-sm hover:text-white flex items-center gap-1">
+        <i class="fa-solid fa-magnifying-glass text-xs"></i> Track Booking
+      </a>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero-bg py-16 px-4 text-white relative">
+  <div class="max-w-3xl mx-auto text-center relative z-10">
+    <div class="inline-block bg-white/10 text-white/90 text-sm font-semibold px-4 py-1.5 rounded-full mb-5 backdrop-blur-sm border border-white/10" id="heroTagline">
+      🏍️ India's Most Trusted Two-Wheeler Transport
+    </div>
+    <h1 class="font-display text-4xl sm:text-5xl font-bold leading-tight mb-4" id="heroTitle">
+      Transport Your Bike,<br/>Safe &amp; On Time
+    </h1>
+    <p class="text-white/75 text-base sm:text-lg mb-8 max-w-xl mx-auto" id="heroSubtitle">
+      Professional two-wheeler transport services across India. Fully insured, door-to-door pickup &amp; delivery.
+    </p>
+    <div class="flex flex-wrap justify-center gap-3 text-sm">
+      <span class="bg-white/15 px-4 py-2 rounded-full flex items-center gap-2 border border-white/10"><i class="fa-solid fa-shield-halved text-green-400"></i> Fully Insured</span>
+      <span class="bg-white/15 px-4 py-2 rounded-full flex items-center gap-2 border border-white/10"><i class="fa-solid fa-truck-fast text-yellow-400"></i> Door-to-Door</span>
+      <span class="bg-white/15 px-4 py-2 rounded-full flex items-center gap-2 border border-white/10"><i class="fa-solid fa-location-dot text-red-400"></i> Live Tracking</span>
+    </div>
+    <div class="mt-8">
+      <a href="#services" class="inline-block btn-book text-center" style="max-width:220px;margin:auto;">
+        <i class="fa-solid fa-calendar-check mr-2"></i> Book Transport
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="max-w-4xl mx-auto px-4 py-12">
+  <h2 class="font-display text-2xl font-bold text-center text-gray-800 mb-8">How It Works</h2>
+  <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5">
+    <div class="flex md:flex-col items-center gap-3 text-center">
+      <div class="step-circle">1</div>
+      <p class="text-sm text-gray-600 font-medium">Choose your service &amp; click <em>Book Now</em></p>
+    </div>
+    <div class="flex md:flex-col items-center gap-3 text-center">
+      <div class="step-circle">2</div>
+      <p class="text-sm text-gray-600 font-medium">Fill in pickup, drop &amp; bike details</p>
+    </div>
+    <div class="flex md:flex-col items-center gap-3 text-center">
+      <div class="step-circle">3</div>
+      <p class="text-sm text-gray-600 font-medium">Pay advance via UPI &amp; get booking confirmation</p>
+    </div>
+    <div class="flex md:flex-col items-center gap-3 text-center">
+      <div class="step-circle">4</div>
+      <p class="text-sm text-gray-600 font-medium">We pick up your bike &amp; deliver safely ✅</p>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES SECTION -->
+<section id="services" class="max-w-6xl mx-auto px-4 pb-14">
+  <h2 class="font-display text-2xl font-bold text-gray-800 mb-6">Our Transport Services</h2>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" id="servicesGrid">
+    <!-- Injected by JS -->
+  </div>
+</section>
+
+<!-- WHY CHOOSE US -->
+<section class="bg-white py-12 px-4 border-t border-red-50">
+  <div class="max-w-4xl mx-auto">
+    <h2 class="font-display text-2xl font-bold text-center text-gray-800 mb-8" id="whyTitle">Why Choose Bikey Store?</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6" id="featuresGrid">
+      <!-- Injected by JS -->
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="max-w-2xl mx-auto px-4 py-14">
+  <h2 class="font-display text-2xl font-bold text-center text-gray-800 mb-6">Frequently Asked Questions</h2>
+  <div class="bg-white rounded-2xl shadow-sm border border-red-100 px-5" id="faqContainer">
+    <!-- Injected by JS -->
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="bg-gray-900 text-gray-400 py-10 px-4">
+  <div class="max-w-4xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6 text-center md:text-left">
+    <div class="flex items-center gap-2">
+      <i class="fa-solid fa-motorcycle text-red-400 text-lg"></i>
+      <span class="font-display text-white font-bold text-lg" id="footerBrand">Bikey Store</span>
+    </div>
+    <div class="text-sm">
+      <p>📧 <a id="footerEmail" href="mailto:support@bikeystore.in" class="text-red-400 hover:underline">support@bikeystore.in</a></p>
+      <p class="mt-1">📞 <span id="footerPhone" class="text-white">+91 98765 43210</span></p>
+    </div>
+    <div class="text-xs" id="footerCopy">© 2024 Bikey Store. All rights reserved.</div>
+  </div>
+</footer>
+
+<!-- WHATSAPP FAB -->
+<a class="wa-fab" id="waFab" href="https://wa.me/919876543210" target="_blank" title="Chat on WhatsApp">
+  <i class="fa-brands fa-whatsapp"></i>
+</a>
+
+<!-- BOOKING MODAL -->
+<div class="modal-overlay" id="bookModal">
+  <div class="modal-box">
+    <div class="relative flex items-start justify-between p-5 border-b border-red-50">
+      <div>
+        <h3 class="font-display text-lg font-bold text-gray-900" id="modalServiceName">Service Name</h3>
+        <p class="text-sm text-gray-500 mt-0.5">Fill in your details to book</p>
+      </div>
+      <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 ml-4 shrink-0">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+    </div>
+    <div class="p-5 space-y-4">
+      <!-- Price banner -->
+      <div class="bg-red-50 border border-red-200 rounded-2xl p-4 text-center">
+        <p class="text-xs text-red-500 font-semibold mb-1">Starting Price</p>
+        <p class="font-display text-3xl font-bold text-red-600" id="modalPrice">₹1,999</p>
+        <p class="text-xs text-red-400 mt-1">Advance payment via UPI</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-1">Your Name <span class="text-red-500">*</span></label>
+          <input type="text" id="custName" class="form-input" placeholder="Rajesh Kumar" required/>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-1">Phone <span class="text-red-500">*</span></label>
+          <input type="tel" id="custPhone" class="form-input" placeholder="9876543210" required/>
+        </div>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">Email Address <span class="text-red-500">*</span></label>
+        <input type="email" id="custEmail" class="form-input" placeholder="you@example.com" required/>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-1">Pickup City <span class="text-red-500">*</span></label>
+          <input type="text" id="pickupCity" class="form-input" placeholder="Mumbai" required/>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-1">Drop City <span class="text-red-500">*</span></label>
+          <input type="text" id="dropCity" class="form-input" placeholder="Pune" required/>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-1">Bike Brand <span class="text-red-500">*</span></label>
+          <input type="text" id="bikeBrand" class="form-input" placeholder="Royal Enfield" required/>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-1">Bike Model</label>
+          <input type="text" id="bikeModel" class="form-input" placeholder="Classic 350"/>
+        </div>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">Preferred Pickup Date <span class="text-red-500">*</span></label>
+        <input type="date" id="pickupDate" class="form-input" required/>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">UPI Transaction ID (After Advance Payment) <span class="text-red-500">*</span></label>
+        <input type="text" id="txnId" class="form-input" placeholder="e.g. 403822348912" minlength="8" required/>
+        <p class="text-xs text-gray-400 mt-1">Pay ₹500 advance via UPI, then enter the Transaction ID here</p>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">Additional Notes</label>
+        <textarea id="custNotes" class="form-input" rows="2" placeholder="Any special requirements..."></textarea>
+      </div>
+
+      <button type="button" id="submitBookingBtn" onclick="submitBooking()" class="btn-book">
+        <i class="fa-solid fa-circle-check mr-2"></i> Confirm Booking
+      </button>
+      <p class="text-center text-xs text-gray-400">
+        <i class="fa-solid fa-lock text-green-500"></i> Your data is 100% secure &amp; never shared.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── App State (LocalStorage) ──────────────────────────────────────────────────
+function getSettings() {
+  const def = {
+    companyName: "Bikey Store",
+    tagline: "🏍️ India's Most Trusted Two-Wheeler Transport",
+    heroTitle: "Transport Your Bike,\nSafe & On Time",
+    heroSubtitle: "Professional two-wheeler transport services across India. Fully insured, door-to-door pickup & delivery.",
+    whyTitle: "Why Choose Bikey Store?",
+    phone: "+91 98765 43210",
+    whatsapp: "919876543210",
+    email: "support@bikeystore.in",
+    footerCopy: "© 2024 Bikey Store. All rights reserved.",
+    upiId: "bikeystore@upi",
+    adminUser: "admin",
+    adminPass: "bikey123"
+  };
+  try { return { ...def, ...JSON.parse(localStorage.getItem('bikey_settings') || '{}') }; } catch { return def; }
+}
+
+function saveSettings(obj) {
+  localStorage.setItem('bikey_settings', JSON.stringify(obj));
+}
+
+function getBookings() {
+  try { return JSON.parse(localStorage.getItem('bikey_bookings') || '[]'); } catch { return []; }
+}
+
+function saveBookings(arr) {
+  localStorage.setItem('bikey_bookings', JSON.stringify(arr));
+}
+
+function getServices() {
+  const def = [
+    { id:1, name:"City to City Transfer", subtitle:"Within same state", description:"Reliable two-wheeler transport between cities in the same state. GPS tracked, fully insured.", price:1999, duration:"2–3 Days", badge:"Popular", badgeColor:"bg-red-100 text-red-700", headerColor:"bg-gradient-to-r from-red-500 to-orange-500", icon:"fa-motorcycle", iconBg:"bg-red-50 text-red-500", active:true },
+    { id:2, name:"Interstate Transport", subtitle:"Pan India Delivery", description:"Move your bike anywhere in India. Safe loading, padded transport, expert handling.", price:3499, duration:"4–7 Days", badge:"Best Value", badgeColor:"bg-blue-100 text-blue-700", headerColor:"bg-gradient-to-r from-blue-500 to-cyan-400", icon:"fa-truck-fast", iconBg:"bg-blue-50 text-blue-500", active:true },
+    { id:3, name:"Express Delivery", subtitle:"Priority handling", description:"Urgent relocation? Our express lane delivers your bike faster with priority handling.", price:5999, duration:"1–2 Days", badge:"Fastest", badgeColor:"bg-yellow-100 text-yellow-700", headerColor:"bg-gradient-to-r from-yellow-500 to-amber-400", icon:"fa-bolt", iconBg:"bg-yellow-50 text-yellow-600", active:true },
+    { id:4, name:"Scooter Transport", subtitle:"Gearless two-wheelers", description:"Special handling for scooters and mopeds. Activa, Dio, Jupiter, Scooty — all covered.", price:1499, duration:"2–4 Days", badge:"", badgeColor:"", headerColor:"bg-gradient-to-r from-green-500 to-teal-400", icon:"fa-bicycle", iconBg:"bg-green-50 text-green-600", active:true },
+    { id:5, name:"Luxury Bike Transport", subtitle:"Premium bikes only", description:"White-glove service for Royal Enfield, KTM, Harley Davidson, Ducati and other premium bikes.", price:7999, duration:"3–5 Days", badge:"Premium", badgeColor:"bg-purple-100 text-purple-700", headerColor:"bg-gradient-to-r from-purple-600 to-pink-500", icon:"fa-star", iconBg:"bg-purple-50 text-purple-600", active:true },
+    { id:6, name:"Relocation Package", subtitle:"Complete home shift", description:"Moving cities? Bundle your two-wheeler transport with our household relocation partners.", price:2999, duration:"5–8 Days", badge:"Bundle Deal", badgeColor:"bg-teal-100 text-teal-700", headerColor:"bg-gradient-to-r from-teal-500 to-cyan-600", icon:"fa-house-chimney-crack", iconBg:"bg-teal-50 text-teal-600", active:true }
+  ];
+  try {
+    const stored = JSON.parse(localStorage.getItem('bikey_services') || '[]');
+    return stored.length ? stored : def;
+  } catch { return def; }
+}
+
+function saveServices(arr) { localStorage.setItem('bikey_services', JSON.stringify(arr)); }
+
+function getFeatures() {
+  const def = [
+    { icon:"fa-shield-halved", color:"text-green-500", title:"100% Insured", desc:"All transported bikes are covered under comprehensive transit insurance." },
+    { icon:"fa-location-dot", color:"text-red-500", title:"Live Tracking", desc:"Track your bike's journey in real-time via WhatsApp updates." },
+    { icon:"fa-headset", color:"text-blue-500", title:"24/7 Support", desc:"Our team is available round the clock to answer your queries." }
+  ];
+  try {
+    const stored = JSON.parse(localStorage.getItem('bikey_features') || '[]');
+    return stored.length ? stored : def;
+  } catch { return def; }
+}
+
+function getFaqs() {
+  const def = [
+    { q:"How do I book a transport?", a:"Click 'Book Now' on your desired service, fill in your bike and location details, pay ₹500 advance via UPI, and enter your Transaction ID in the form." },
+    { q:"Is my bike insured during transit?", a:"Yes! All two-wheelers are covered under comprehensive transit insurance. In case of any damage, we handle the claim process for you." },
+    { q:"How long does the transport take?", a:"Transit time depends on distance. City-to-city: 2–3 days, Interstate: 4–7 days, Express: 1–2 days. You'll receive updates at each checkpoint." },
+    { q:"Will my bike be loaded in an open or closed truck?", a:"We offer both open and closed carrier options. Luxury and premium bikes are always transported in closed carriers for extra safety." },
+    { q:"How do I track my bike?", a:"After pickup confirmation, you'll receive a tracking ID on WhatsApp. Use it on our Track Booking page or message us directly." },
+    { q:"What is the cancellation policy?", a:"You may cancel up to 24 hours before pickup for a full refund of the advance. Within 24 hours, a 50% charge applies." }
+  ];
+  try {
+    const stored = JSON.parse(localStorage.getItem('bikey_faqs') || '[]');
+    return stored.length ? stored : def;
+  } catch { return def; }
+}
+
+// ── Active product for modal ──────────────────────────────────────────────────
+let activeService = null;
+
+// ── Apply settings to DOM ─────────────────────────────────────────────────────
+function applySettings() {
+  const s = getSettings();
+  document.title = s.companyName + ' — Two Wheeler Transport';
+  document.getElementById('pageTitle').textContent = s.companyName + ' — Two Wheeler Transport';
+  document.getElementById('navBrandName').textContent = s.companyName;
+  document.getElementById('heroTagline').textContent = s.tagline;
+  document.getElementById('heroTitle').innerHTML = s.heroTitle.replace('\n','<br/>');
+  document.getElementById('heroSubtitle').textContent = s.heroSubtitle;
+  document.getElementById('whyTitle').textContent = s.whyTitle;
+  document.getElementById('footerBrand').textContent = s.companyName;
+  document.getElementById('footerEmail').textContent = s.email;
+  document.getElementById('footerEmail').href = 'mailto:' + s.email;
+  document.getElementById('footerPhone').textContent = s.phone;
+  document.getElementById('footerCopy').textContent = s.footerCopy;
+  document.getElementById('waFab').href = 'https://wa.me/' + s.whatsapp;
+}
+
+// ── Render services ────────────────────────────────────────────────────────────
+function renderServices() {
+  const services = getServices().filter(s => s.active);
+  const grid = document.getElementById('servicesGrid');
+  grid.innerHTML = services.map((s, i) => `
+    <div class="service-card flex flex-col">
+      <div class="card-header-bar ${s.headerColor}"></div>
+      <div class="p-5 flex flex-col flex-1">
+        <div class="flex items-start justify-between mb-3">
+          <div class="w-11 h-11 rounded-xl ${s.iconBg} flex items-center justify-center">
+            <i class="fa-solid ${s.icon} text-lg"></i>
+          </div>
+          ${s.badge ? `<span class="badge ${s.badgeColor}">${s.badge}</span>` : ''}
+        </div>
+        <h3 class="font-display font-bold text-gray-900 text-base leading-snug">${s.name}</h3>
+        <p class="text-xs text-gray-500 font-medium mb-2">${s.subtitle}</p>
+        <p class="text-sm text-gray-600 flex-1 leading-relaxed">${s.description}</p>
+        <div class="flex items-center justify-between mt-4 mb-4">
+          <div>
+            <span class="font-display text-2xl font-bold text-red-600">₹${s.price.toLocaleString()}</span>
+            <span class="text-xs text-gray-400 block">starting price</span>
+          </div>
+          <span class="text-xs bg-gray-100 text-gray-600 px-3 py-1 rounded-full flex items-center gap-1">
+            <i class="fa-regular fa-clock text-xs"></i> ${s.duration}
+          </span>
+        </div>
+        <button class="btn-book" onclick="openModal(${JSON.stringify(s).replace(/"/g,'&quot;')})">
+          <i class="fa-solid fa-calendar-check mr-2"></i> Book Now
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Render features ────────────────────────────────────────────────────────────
+function renderFeatures() {
+  const features = getFeatures();
+  const grid = document.getElementById('featuresGrid');
+  grid.innerHTML = features.map(f => `
+    <div class="text-center p-6 rounded-2xl bg-gray-50">
+      <i class="fa-solid ${f.icon} text-3xl ${f.color} mb-3"></i>
+      <h3 class="font-display font-bold text-gray-900 text-lg">${f.title}</h3>
+      <p class="text-sm text-gray-600 mt-2 leading-relaxed">${f.desc}</p>
+    </div>
+  `).join('');
+}
+
+// ── Render FAQs ────────────────────────────────────────────────────────────────
+function renderFaqs() {
+  const faqs = getFaqs();
+  const container = document.getElementById('faqContainer');
+  container.innerHTML = faqs.map((f, i) => `
+    <div class="faq-item ${i === faqs.length-1 ? 'border-b-0' : ''}">
+      <div class="faq-question text-gray-800" onclick="toggleFaq(this)">
+        ${f.q}
+        <i class="fa-solid fa-chevron-down faq-icon"></i>
+      </div>
+      <div class="faq-answer">${f.a}</div>
+    </div>
+  `).join('');
+}
+
+// ── Modal ──────────────────────────────────────────────────────────────────────
+function openModal(service) {
+  activeService = service;
+  document.getElementById('modalServiceName').textContent = service.name;
+  document.getElementById('modalPrice').textContent = '₹' + service.price.toLocaleString();
+  ['custName','custPhone','custEmail','pickupCity','dropCity','bikeBrand','bikeModel','pickupDate','txnId','custNotes'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('submitBookingBtn').disabled = false;
+  document.getElementById('submitBookingBtn').innerHTML = '<i class="fa-solid fa-circle-check mr-2"></i> Confirm Booking';
+  document.getElementById('bookModal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('bookModal').classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+document.getElementById('bookModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ── Submit booking ─────────────────────────────────────────────────────────────
+function submitBooking() {
+  const name = document.getElementById('custName').value.trim();
+  const phone = document.getElementById('custPhone').value.trim();
+  const email = document.getElementById('custEmail').value.trim();
+  const pickup = document.getElementById('pickupCity').value.trim();
+  const drop = document.getElementById('dropCity').value.trim();
+  const brand = document.getElementById('bikeBrand').value.trim();
+  const model = document.getElementById('bikeModel').value.trim();
+  const date = document.getElementById('pickupDate').value;
+  const txn = document.getElementById('txnId').value.trim();
+  const notes = document.getElementById('custNotes').value.trim();
+
+  if (!name || !phone || !email || !pickup || !drop || !brand || !date || !txn) {
+    showToast('Please fill in all required fields.', 'error'); return;
+  }
+  if (!/^[0-9]{10}$/.test(phone)) {
+    showToast('Please enter a valid 10-digit phone number.', 'error'); return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showToast('Please enter a valid email address.', 'error'); return;
+  }
+
+  const btn = document.getElementById('submitBookingBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Processing…';
+
+  setTimeout(() => {
+    const bookings = getBookings();
+    const booking = {
+      id: 'BKY' + Date.now(),
+      service: activeService.name,
+      serviceId: activeService.id,
+      price: activeService.price,
+      name, phone, email, pickup, drop,
+      bike: brand + (model ? ' ' + model : ''),
+      pickupDate: date,
+      txnId: txn,
+      notes,
+      status: 'pending',
+      createdAt: new Date().toISOString()
+    };
+    bookings.push(booking);
+    saveBookings(bookings);
+    closeModal();
+    showToast('✅ Booking confirmed! ID: ' + booking.id + '. Our team will contact you within 2 hours.', 'success');
+  }, 1000);
+}
+
+// ── FAQ toggle ─────────────────────────────────────────────────────────────────
+function toggleFaq(el) {
+  const item = el.closest('.faq-item');
+  const wasOpen = item.classList.contains('open');
+  document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+  if (!wasOpen) item.classList.add('open');
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────────
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type;
+  setTimeout(() => t.classList.add('show'), 10);
+  setTimeout(() => t.classList.remove('show'), 5000);
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────────
+applySettings();
+renderServices();
+renderFeatures();
+renderFaqs();
+</script>
+</body>
+</html>

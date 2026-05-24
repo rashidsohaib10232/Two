@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Panel — Bikey Store</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --primary: #E63946; --primary-dark: #c1121f; --dark: #1a1a2e; --dark2: #16213e;
+    }
+    body { font-family: 'Noto Sans', sans-serif; background: #f1f5f9; }
+    h1,h2,h3,.font-display { font-family: 'Rajdhani', sans-serif; }
+
+    .sidebar { background: linear-gradient(180deg, var(--dark) 0%, var(--dark2) 100%); min-height: 100vh; }
+    .nav-item { padding: 10px 16px; border-radius: 10px; cursor: pointer; transition: all 0.18s; display: flex; align-items: center; gap: 10px; font-size: 0.9rem; color: rgba(255,255,255,0.65); }
+    .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.1); color: #fff; }
+    .nav-item.active { border-left: 3px solid var(--primary); background: rgba(230,57,70,0.15); }
+
+    .stat-card { background: #fff; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); padding: 20px; }
+    .badge-pending  { background: #fef3c7; color: #92400e; padding: 3px 12px; border-radius: 999px; font-size: 0.73rem; font-weight: 700; }
+    .badge-confirmed { background: #dbeafe; color: #1e40af; padding: 3px 12px; border-radius: 999px; font-size: 0.73rem; font-weight: 700; }
+    .badge-intransit { background: #fde68a; color: #92400e; padding: 3px 12px; border-radius: 999px; font-size: 0.73rem; font-weight: 700; }
+    .badge-delivered { background: #dcfce7; color: #166534; padding: 3px 12px; border-radius: 999px; font-size: 0.73rem; font-weight: 700; }
+    .badge-cancelled { background: #fee2e2; color: #991b1b; padding: 3px 12px; border-radius: 999px; font-size: 0.73rem; font-weight: 700; }
+
+    .btn-action { padding: 5px 14px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; border: none; cursor: pointer; transition: opacity 0.2s; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { opacity: 0.85; }
+    .btn-success { background: #15803d; color: #fff; }
+    .btn-success:hover { opacity: 0.85; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-danger:hover { opacity: 0.85; }
+
+    .form-input { width: 100%; padding: 9px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 0.9rem; outline: none; transition: border-color 0.2s; font-family: 'Noto Sans', sans-serif; }
+    .form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(230,57,70,0.1); }
+    select.form-input { background: #fff; }
+
+    .tab-btn { padding: 8px 18px; border-radius: 10px; font-family: 'Rajdhani', sans-serif; font-weight: 600; font-size: 0.95rem; cursor: pointer; border: 1.5px solid #e2e8f0; background: #fff; color: #555; transition: all 0.18s; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px); background: #1a1a2e; color: #fff; padding: 12px 20px; border-radius: 12px; font-size: 0.88rem; z-index: 9999; transition: transform 0.35s; max-width: 400px; text-align: center; }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.success { background: #15803d; }
+    .toast.error { background: #dc2626; }
+
+    #loginScreen { display: flex; }
+    #adminApp { display: none; }
+
+    .section-panel { display: none; }
+    .section-panel.active { display: block; }
+
+    .modal-overlay { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.55); backdrop-filter: blur(3px); align-items: center; justify-content: center; padding: 16px; }
+    .modal-overlay.active { display: flex; }
+    .modal-box { background: #fff; border-radius: 20px; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3); animation: modalIn 0.25s ease; }
+    @keyframes modalIn { from { transform: scale(0.92) translateY(18px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 to-slate-800 p-4">
+  <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-sm">
+    <div class="text-center mb-7">
+      <i class="fa-solid fa-motorcycle text-red-500 text-4xl mb-3"></i>
+      <h1 class="font-display text-2xl font-bold text-gray-900">Admin Login</h1>
+      <p class="text-gray-500 text-sm mt-1" id="loginSubtitle">Bikey Store Management Panel</p>
+    </div>
+    <div class="space-y-4">
+      <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">Username</label>
+        <input type="text" id="loginUser" class="form-input" placeholder="admin"/>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">Password</label>
+        <input type="password" id="loginPass" class="form-input" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/>
+      </div>
+      <button onclick="doLogin()" class="w-full bg-gradient-to-r from-red-500 to-red-600 text-white py-3 rounded-xl font-display font-bold text-base hover:opacity-90 transition">
+        <i class="fa-solid fa-right-to-bracket mr-2"></i> Login
+      </button>
+      <p id="loginError" class="text-red-500 text-sm text-center hidden">Invalid credentials. Try admin / bikey123</p>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN APP -->
+<div id="adminApp" class="flex min-h-screen">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar w-60 flex-shrink-0 p-4 flex flex-col hidden md:flex">
+    <div class="flex items-center gap-2 mb-8 px-2 pt-2">
+      <i class="fa-solid fa-motorcycle text-red-400 text-xl"></i>
+      <span class="font-display text-white text-lg font-bold" id="sidebarBrand">Bikey Store</span>
+    </div>
+    <nav class="flex flex-col gap-1 flex-1">
+      <div class="nav-item active" onclick="showSection('bookings')">
+        <i class="fa-solid fa-calendar-check"></i> Bookings
+      </div>
+      <div class="nav-item" onclick="showSection('services')">
+        <i class="fa-solid fa-motorcycle"></i> Services
+      </div>
+      <div class="nav-item" onclick="showSection('settings')">
+        <i class="fa-solid fa-sliders"></i> Site Settings
+      </div>
+      <div class="nav-item" onclick="showSection('faqs')">
+        <i class="fa-solid fa-circle-question"></i> FAQs
+      </div>
+      <div class="nav-item" onclick="showSection('features')">
+        <i class="fa-solid fa-star"></i> Why Choose Us
+      </div>
+    </nav>
+    <div class="mt-auto pt-4 border-t border-white/10 flex flex-col gap-2">
+      <a href="index.html" class="nav-item" target="_blank">
+        <i class="fa-solid fa-arrow-up-right-from-square"></i> View Website
+      </a>
+      <div class="nav-item" onclick="doLogout()">
+        <i class="fa-solid fa-right-from-bracket text-red-400"></i> Logout
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 flex flex-col">
+    <!-- Top bar -->
+    <header class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-3 sticky top-0 z-20 shadow-sm">
+      <div class="flex items-center gap-3">
+        <button class="md:hidden text-gray-500" onclick="toggleMobileSidebar()"><i class="fa-solid fa-bars"></i></button>
+        <span class="font-display font-bold text-gray-900 text-lg" id="topbarBrand">Bikey Store</span>
+        <span class="text-gray-300 text-sm">|</span>
+        <span class="text-sm text-gray-500" id="currentSectionTitle">Bookings</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="index.html" target="_blank" class="text-xs text-gray-500 hover:text-gray-700 hidden sm:flex items-center gap-1">
+          <i class="fa-solid fa-external-link-alt text-xs"></i> View Site
+        </a>
+        <button onclick="doLogout()" class="text-xs text-red-500 hover:text-red-700 flex items-center gap-1">
+          <i class="fa-solid fa-right-from-bracket text-xs"></i> Logout
+        </button>
+      </div>
+    </header>
+
+    <div class="p-4 sm:p-6 flex-1">
+
+      <!-- ── BOOKINGS PANEL ─────────────────────────────────────────── -->
+      <div id="panel-bookings" class="section-panel active">
+        <!-- Stats Row -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6" id="statsRow"></div>
+
+        <!-- Filters + Table -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-5 py-4 border-b border-slate-100">
+            <h2 class="font-display font-bold text-gray-900 text-lg">All Bookings</h2>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="filterStatus" onchange="renderBookings()" class="text-sm border border-slate-200 rounded-lg px-3 py-1.5 outline-none">
+                <option value="">All</option>
+                <option value="pending">Pending</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="intransit">In Transit</option>
+                <option value="delivered">Delivered</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+              <button onclick="renderBookings()" class="text-sm bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg flex items-center gap-1 font-medium">
+                <i class="fa-solid fa-rotate text-xs"></i> Refresh
+              </button>
+              <button onclick="exportCSV()" class="text-sm bg-green-100 hover:bg-green-200 text-green-700 px-3 py-1.5 rounded-lg flex items-center gap-1 font-medium">
+                <i class="fa-solid fa-file-csv text-xs"></i> Export
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm min-w-[900px]">
+              <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
+                <tr>
+                  <th class="px-4 py-3 text-left">Booking ID</th>
+                  <th class="px-4 py-3 text-left">Customer</th>
+                  <th class="px-4 py-3 text-left">Service</th>
+                  <th class="px-4 py-3 text-left">Route</th>
+                  <th class="px-4 py-3 text-left">Bike</th>
+                  <th class="px-4 py-3 text-left">Date</th>
+                  <th class="px-4 py-3 text-left">Amount</th>
+                  <th class="px-4 py-3 text-left">Status</th>
+                  <th class="px-4 py-3 text-left">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="bookingsTableBody" class="divide-y divide-slate-50"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── SERVICES PANEL ────────────────────────────────────────── -->
+      <div id="panel-services" class="section-panel">
+        <div class="flex items-center justify-between mb-5">
+          <h2 class="font-display font-bold text-gray-900 text-xl">Manage Services</h2>
+          <button onclick="openServiceModal(null)" class="btn-action btn-primary flex items-center gap-2">
+            <i class="fa-solid fa-plus"></i> Add Service
+          </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="servicesAdminGrid"></div>
+      </div>
+
+      <!-- ── SETTINGS PANEL ────────────────────────────────────────── -->
+      <div id="panel-settings" class="section-panel">
+        <h2 class="font-display font-bold text-gray-900 text-xl mb-5">Site Settings</h2>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 max-w-2xl space-y-5">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-1">Company Name</label>
+              <input type="text" id="set_companyName" class="form-input"/>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-1">Hero Tagline</label>
+              <input type="text" id="set_tagline" class="form-input"/>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Hero Title (use \n for line break)</label>
+            <input type="text" id="set_heroTitle" class="form-input"/>
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Hero Subtitle</label>
+            <textarea id="set_heroSubtitle" class="form-input" rows="2"></textarea>
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">"Why Choose Us" Section Heading</label>
+            <input type="text" id="set_whyTitle" class="form-input"/>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-1">Phone Number</label>
+              <input type="text" id="set_phone" class="form-input"/>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-1">WhatsApp Number (with country code, no +)</label>
+              <input type="text" id="set_whatsapp" class="form-input" placeholder="919876543210"/>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-1">Support Email</label>
+              <input type="email" id="set_email" class="form-input"/>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-1">UPI ID</label>
+              <input type="text" id="set_upiId" class="form-input"/>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Footer Copyright Text</label>
+            <input type="text" id="set_footerCopy" class="form-input"/>
+          </div>
+          <div class="border-t pt-4">
+            <p class="text-sm font-bold text-gray-700 mb-3">Change Admin Credentials</p>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">New Username</label>
+                <input type="text" id="set_adminUser" class="form-input"/>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">New Password</label>
+                <input type="password" id="set_adminPass" class="form-input" placeholder="Leave blank to keep current"/>
+              </div>
+            </div>
+          </div>
+          <button onclick="saveAllSettings()" class="btn-action btn-primary px-6 py-2.5 text-base font-display font-bold">
+            <i class="fa-solid fa-floppy-disk mr-2"></i> Save All Settings
+          </button>
+        </div>
+      </div>
+
+      <!-- ── FAQS PANEL ─────────────────────────────────────────────── -->
+      <div id="panel-faqs" class="section-panel">
+        <div class="flex items-center justify-between mb-5">
+          <h2 class="font-display font-bold text-gray-900 text-xl">Manage FAQs</h2>
+          <button onclick="addFaq()" class="btn-action btn-primary flex items-center gap-2">
+            <i class="fa-solid fa-plus"></i> Add FAQ
+          </button>
+        </div>
+        <div class="space-y-3" id="faqsAdminList"></div>
+      </div>
+
+      <!-- ── FEATURES PANEL ─────────────────────────────────────────── -->
+      <div id="panel-features" class="section-panel">
+        <div class="flex items-center justify-between mb-5">
+          <h2 class="font-display font-bold text-gray-900 text-xl">Why Choose Us — Features</h2>
+          <button onclick="addFeature()" class="btn-action btn-primary flex items-center gap-2">
+            <i class="fa-solid fa-plus"></i> Add Feature
+          </button>
+        </div>
+        <div class="space-y-3" id="featuresAdminList"></div>
+      </div>
+
+    </div><!-- /p-6 -->
+  </main>
+</div>
+
+<!-- SERVICE MODAL -->
+<div class="modal-overlay" id="serviceModal">
+  <div class="modal-box p-6">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="font-display font-bold text-gray-900 text-lg" id="serviceModalTitle">Add Service</h3>
+      <button onclick="closeServiceModal()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+    </div>
+    <div class="space-y-4">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Service Name *</label>
+          <input type="text" id="svc_name" class="form-input" placeholder="City to City Transfer"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Subtitle</label>
+          <input type="text" id="svc_subtitle" class="form-input" placeholder="Within same state"/>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-gray-700 mb-1">Description *</label>
+        <textarea id="svc_description" class="form-input" rows="2" placeholder="Service description..."></textarea>
+      </div>
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Starting Price (₹) *</label>
+          <input type="number" id="svc_price" class="form-input" placeholder="1999"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Duration</label>
+          <input type="text" id="svc_duration" class="form-input" placeholder="2–3 Days"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Badge Text</label>
+          <input type="text" id="svc_badge" class="form-input" placeholder="Popular"/>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">FontAwesome Icon (e.g. fa-motorcycle)</label>
+          <input type="text" id="svc_icon" class="form-input" placeholder="fa-motorcycle"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Badge Color Classes</label>
+          <input type="text" id="svc_badgeColor" class="form-input" placeholder="bg-red-100 text-red-700"/>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Header Gradient Classes</label>
+          <input type="text" id="svc_headerColor" class="form-input" placeholder="bg-gradient-to-r from-red-500 to-orange-500"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Icon BG Classes</label>
+          <input type="text" id="svc_iconBg" class="form-input" placeholder="bg-red-50 text-red-500"/>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <input type="checkbox" id="svc_active" class="w-4 h-4 accent-red-500"/>
+        <label for="svc_active" class="text-sm font-semibold text-gray-700">Service Active (visible on website)</label>
+      </div>
+      <input type="hidden" id="svc_id"/>
+      <div class="flex gap-3 pt-2">
+        <button onclick="saveService()" class="btn-action btn-primary flex-1 py-2.5 font-display font-bold text-base">
+          <i class="fa-solid fa-floppy-disk mr-2"></i> Save Service
+        </button>
+        <button onclick="closeServiceModal()" class="btn-action flex-1 py-2.5 bg-gray-100 text-gray-700 font-display font-bold text-base">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOOKING DETAIL MODAL -->
+<div class="modal-overlay" id="bookingDetailModal">
+  <div class="modal-box p-6 max-w-lg">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-display font-bold text-gray-900 text-lg">Booking Details</h3>
+      <button onclick="closeBookingModal()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+    </div>
+    <div id="bookingDetailContent"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Auth ────────────────────────────────────────────────────────────────────
+function getSettings() {
+  const def = { companyName:"Bikey Store", tagline:"🏍️ India's Most Trusted Two-Wheeler Transport", heroTitle:"Transport Your Bike,\nSafe & On Time", heroSubtitle:"Professional two-wheeler transport services across India.", whyTitle:"Why Choose Bikey Store?", phone:"+91 98765 43210", whatsapp:"919876543210", email:"support@bikeystore.in", footerCopy:"© 2024 Bikey Store. All rights reserved.", upiId:"bikeystore@upi", adminUser:"admin", adminPass:"bikey123" };
+  try { return { ...def, ...JSON.parse(localStorage.getItem('bikey_settings') || '{}') }; } catch { return def; }
+}
+function saveSettings(obj) { localStorage.setItem('bikey_settings', JSON.stringify(obj)); }
+function getBookings() { try { return JSON.parse(localStorage.getItem('bikey_bookings') || '[]'); } catch { return []; } }
+function saveBookings(arr) { localStorage.setItem('bikey_bookings', JSON.stringify(arr)); }
+function getServices() {
+  const def = [
+    {id:1,name:"City to City Transfer",subtitle:"Within same state",description:"Reliable two-wheeler transport between cities in the same state. GPS tracked, fully insured.",price:1999,duration:"2–3 Days",badge:"Popular",badgeColor:"bg-red-100 text-red-700",headerColor:"bg-gradient-to-r from-red-500 to-orange-500",icon:"fa-motorcycle",iconBg:"bg-red-50 text-red-500",active:true},
+    {id:2,name:"Interstate Transport",subtitle:"Pan India Delivery",description:"Move your bike anywhere in India. Safe loading, padded transport, expert handling.",price:3499,duration:"4–7 Days",badge:"Best Value",badgeColor:"bg-blue-100 text-blue-700",headerColor:"bg-gradient-to-r from-blue-500 to-cyan-400",icon:"fa-truck-fast",iconBg:"bg-blue-50 text-blue-500",active:true},
+    {id:3,name:"Express Delivery",subtitle:"Priority handling",description:"Urgent relocation? Our express lane delivers your bike faster with priority handling.",price:5999,duration:"1–2 Days",badge:"Fastest",badgeColor:"bg-yellow-100 text-yellow-700",headerColor:"bg-gradient-to-r from-yellow-500 to-amber-400",icon:"fa-bolt",iconBg:"bg-yellow-50 text-yellow-600",active:true},
+    {id:4,name:"Scooter Transport",subtitle:"Gearless two-wheelers",description:"Special handling for scooters and mopeds. Activa, Dio, Jupiter, Scooty — all covered.",price:1499,duration:"2–4 Days",badge:"",badgeColor:"",headerColor:"bg-gradient-to-r from-green-500 to-teal-400",icon:"fa-bicycle",iconBg:"bg-green-50 text-green-600",active:true},
+    {id:5,name:"Luxury Bike Transport",subtitle:"Premium bikes only",description:"White-glove service for Royal Enfield, KTM, Harley Davidson, Ducati and other premium bikes.",price:7999,duration:"3–5 Days",badge:"Premium",badgeColor:"bg-purple-100 text-purple-700",headerColor:"bg-gradient-to-r from-purple-600 to-pink-500",icon:"fa-star",iconBg:"bg-purple-50 text-purple-600",active:true},
+    {id:6,name:"Relocation Package",subtitle:"Complete home shift",description:"Moving cities? Bundle your two-wheeler transport with our household relocation partners.",price:2999,duration:"5–8 Days",badge:"Bundle Deal",badgeColor:"bg-teal-100 text-teal-700",headerColor:"bg-gradient-to-r from-teal-500 to-cyan-600",icon:"fa-house-chimney-crack",iconBg:"bg-teal-50 text-teal-600",active:true}
+  ];
+  try { const s = JSON.parse(localStorage.getItem('bikey_services')||'[]'); return s.length ? s : def; } catch { return def; }
+}
+function saveServices(arr) { localStorage.setItem('bikey_services', JSON.stringify(arr)); }
+function getFaqs() {
+  const def = [
+    {q:"How do I book a transport?",a:"Click 'Book Now' on your desired service, fill in your bike and location details, pay ₹500 advance via UPI, and enter your Transaction ID in the form."},
+    {q:"Is my bike insured during transit?",a:"Yes! All two-wheelers are covered under comprehensive transit insurance."},
+    {q:"How long does the transport take?",a:"Transit time depends on distance. City-to-city: 2–3 days, Interstate: 4–7 days, Express: 1–2 days."},
+    {q:"Will my bike be loaded in an open or closed truck?",a:"We offer both open and closed carrier options. Luxury bikes are always in closed carriers."},
+    {q:"How do I track my bike?",a:"After pickup confirmation, you'll receive a tracking ID on WhatsApp."},
+    {q:"What is the cancellation policy?",a:"Cancel up to 24 hours before pickup for a full refund. Within 24 hours, a 50% charge applies."}
+  ];
+  try { const s = JSON.parse(localStorage.getItem('bikey_faqs')||'[]'); return s.length ? s : def; } catch { return def; }
+}
+function saveFaqs(arr) { localStorage.setItem('bikey_faqs', JSON.stringify(arr)); }
+function getFeatures() {
+  const def = [
+    {icon:"fa-shield-halved",color:"text-green-500",title:"100% Insured",desc:"All transported bikes are covered under comprehensive transit insurance."},
+    {icon:"fa-location-dot",color:"text-red-500",title:"Live Tracking",desc:"Track your bike's journey in real-time via WhatsApp updates."},
+    {icon:"fa-headset",color:"text-blue-500",title:"24/7 Support",desc:"Our team is available round the clock to answer your queries."}
+  ];
+  try { const s = JSON.parse(localStorage.getItem('bikey_features')||'[]'); return s.length ? s : def; } catch { return def; }
+}
+function saveFeatures(arr) { localStorage.setItem('bikey_features', JSON.stringify(arr)); }
+
+function doLogin() {
+  const s = getSettings();
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  if (u === s.adminUser && p === s.adminPass) {
+    sessionStorage.setItem('bikey_admin_auth', '1');
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('adminApp').style.display = 'flex';
+    initAdmin();
+  } else {
+    document.getElementById('loginError').classList.remove('hidden');
+  }
+}
+
+function doLogout() {
+  sessionStorage.removeItem('bikey_admin_auth');
+  location.reload();
+}
+
+if (sessionStorage.getItem('bikey_admin_auth') === '1') {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('adminApp').style.display = 'flex';
+  setTimeout(initAdmin, 50);
+}
+
+function initAdmin() {
+  applyBrand();
+  loadSettingsForm();
+  renderBookings();
+  renderServicesAdmin();
+  renderFaqsAdmin();
+  renderFeaturesAdmin();
+}
+
+function applyBrand() {
+  const s = getSettings();
+  ['sidebarBrand','topbarBrand'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = s.companyName;
+  });
+  document.getElementById('loginSubtitle').textContent = s.companyName + ' Management Panel';
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+function showSection(name) {
+  document.querySelectorAll('.section-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.textContent.trim().toLowerCase().includes(name === 'faqs' ? 'faq' : name === 'features' ? 'why' : name.slice(0,4))) n.classList.add('active');
+  });
+  const titles = {bookings:'Bookings',services:'Services',settings:'Site Settings',faqs:'FAQs',features:'Why Choose Us'};
+  document.getElementById('currentSectionTitle').textContent = titles[name] || name;
+}
+
+// ── Stats ─────────────────────────────────────────────────────────────────────
+function renderStats() {
+  const bookings = getBookings();
+  const total = bookings.length;
+  const pending = bookings.filter(b => b.status === 'pending').length;
+  const delivered = bookings.filter(b => b.status === 'delivered').length;
+  const revenue = bookings.filter(b => b.status !== 'cancelled').reduce((s, b) => s + (b.price||0), 0);
+  const stats = [
+    { label: 'Total Bookings', value: total, icon: 'fa-calendar-check', color: 'text-blue-500', bg: 'bg-blue-50' },
+    { label: 'Pending', value: pending, icon: 'fa-clock', color: 'text-yellow-500', bg: 'bg-yellow-50' },
+    { label: 'Delivered', value: delivered, icon: 'fa-circle-check', color: 'text-green-500', bg: 'bg-green-50' },
+    { label: 'Total Revenue', value: '₹' + revenue.toLocaleString(), icon: 'fa-indian-rupee-sign', color: 'text-red-500', bg: 'bg-red-50' },
+  ];
+  document.getElementById('statsRow').innerHTML = stats.map(s => `
+    <div class="stat-card flex items-center gap-4">
+      <div class="w-12 h-12 rounded-xl ${s.bg} flex items-center justify-center shrink-0">
+        <i class="fa-solid ${s.icon} text-xl ${s.color}"></i>
+      </div>
+      <div>
+        <p class="text-xs text-gray-500 font-medium">${s.label}</p>
+        <p class="font-display text-2xl font-bold text-gray-900">${s.value}</p>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Bookings ──────────────────────────────────────────────────────────────────
+function renderBookings() {
+  renderStats();
+  const bookings = getBookings();
+  const filter = document.getElementById('filterStatus')?.value || '';
+  const filtered = filter ? bookings.filter(b => b.status === filter) : bookings;
+  const sorted = [...filtered].sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+  const tbody = document.getElementById('bookingsTableBody');
+  if (!sorted.length) {
+    tbody.innerHTML = `<tr><td colspan="9" class="px-5 py-10 text-center text-gray-400"><i class="fa-solid fa-inbox text-3xl mb-2 block"></i>No bookings found</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = sorted.map(b => `
+    <tr class="hover:bg-slate-50 transition">
+      <td class="px-4 py-3 font-mono text-xs text-gray-600">${b.id}</td>
+      <td class="px-4 py-3">
+        <div class="font-medium text-gray-900 text-sm">${b.name}</div>
+        <div class="text-xs text-gray-500">${b.phone}</div>
+      </td>
+      <td class="px-4 py-3 text-sm text-gray-700">${b.service}</td>
+      <td class="px-4 py-3 text-xs text-gray-600">${b.pickup} → ${b.drop}</td>
+      <td class="px-4 py-3 text-xs text-gray-700">${b.bike}</td>
+      <td class="px-4 py-3 text-xs text-gray-600">${b.pickupDate}</td>
+      <td class="px-4 py-3 font-semibold text-gray-900 text-sm">₹${(b.price||0).toLocaleString()}</td>
+      <td class="px-4 py-3"><span class="badge-${b.status}">${b.status.charAt(0).toUpperCase()+b.status.slice(1)}</span></td>
+      <td class="px-4 py-3">
+        <div class="flex gap-1.5 flex-wrap">
+          <button onclick="viewBooking('${b.id}')" class="btn-action bg-gray-100 text-gray-700 text-xs px-2.5">View</button>
+          ${b.status === 'pending' ? `<button onclick="updateBookingStatus('${b.id}','confirmed')" class="btn-action btn-success text-xs px-2.5">Confirm</button>` : ''}
+          ${b.status === 'confirmed' ? `<button onclick="updateBookingStatus('${b.id}','intransit')" class="btn-action bg-yellow-500 text-white text-xs px-2.5">Transit</button>` : ''}
+          ${b.status === 'intransit' ? `<button onclick="updateBookingStatus('${b.id}','delivered')" class="btn-action btn-success text-xs px-2.5">Deliver</button>` : ''}
+          ${b.status !== 'cancelled' && b.status !== 'delivered' ? `<button onclick="updateBookingStatus('${b.id}','cancelled')" class="btn-action btn-danger text-xs px-2.5">Cancel</button>` : ''}
+          <button onclick="deleteBooking('${b.id}')" class="btn-action bg-gray-200 text-gray-500 text-xs px-2.5">Del</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function updateBookingStatus(id, status) {
+  const bookings = getBookings();
+  const idx = bookings.findIndex(b => b.id === id);
+  if (idx === -1) return;
+  bookings[idx].status = status;
+  saveBookings(bookings);
+  renderBookings();
+  showToast('Booking ' + id + ' updated to ' + status, 'success');
+}
+
+function deleteBooking(id) {
+  if (!confirm('Delete booking ' + id + '?')) return;
+  saveBookings(getBookings().filter(b => b.id !== id));
+  renderBookings();
+  showToast('Booking deleted.', 'success');
+}
+
+function viewBooking(id) {
+  const b = getBookings().find(b => b.id === id);
+  if (!b) return;
+  document.getElementById('bookingDetailContent').innerHTML = `
+    <div class="space-y-3 text-sm">
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-gray-50 rounded-xl p-3"><p class="text-xs text-gray-500">Booking ID</p><p class="font-mono font-bold text-gray-800">${b.id}</p></div>
+        <div class="bg-gray-50 rounded-xl p-3"><p class="text-xs text-gray-500">Status</p><span class="badge-${b.status}">${b.status}</span></div>
+      </div>
+      <div class="bg-gray-50 rounded-xl p-3 grid grid-cols-2 gap-2">
+        <div><p class="text-xs text-gray-500">Customer</p><p class="font-semibold">${b.name}</p></div>
+        <div><p class="text-xs text-gray-500">Phone</p><p>${b.phone}</p></div>
+        <div><p class="text-xs text-gray-500">Email</p><p class="text-blue-600">${b.email}</p></div>
+        <div><p class="text-xs text-gray-500">Transaction ID</p><p class="font-mono text-xs">${b.txnId}</p></div>
+      </div>
+      <div class="bg-gray-50 rounded-xl p-3 grid grid-cols-2 gap-2">
+        <div><p class="text-xs text-gray-500">Service</p><p class="font-semibold">${b.service}</p></div>
+        <div><p class="text-xs text-gray-500">Bike</p><p>${b.bike}</p></div>
+        <div><p class="text-xs text-gray-500">Pickup City</p><p>${b.pickup}</p></div>
+        <div><p class="text-xs text-gray-500">Drop City</p><p>${b.drop}</p></div>
+        <div><p class="text-xs text-gray-500">Pickup Date</p><p>${b.pickupDate}</p></div>
+        <div><p class="text-xs text-gray-500">Amount</p><p class="font-bold text-red-600">₹${(b.price||0).toLocaleString()}</p></div>
+      </div>
+      ${b.notes ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3"><p class="text-xs text-amber-600 font-semibold">Notes</p><p class="text-gray-700 mt-1">${b.notes}</p></div>` : ''}
+      <p class="text-xs text-gray-400 text-right">Booked: ${new Date(b.createdAt).toLocaleString()}</p>
+      <div class="flex gap-2 pt-2">
+        ${b.status === 'pending' ? `<button onclick="updateBookingStatus('${b.id}','confirmed');closeBookingModal()" class="btn-action btn-success flex-1">Confirm</button>` : ''}
+        ${b.status === 'confirmed' ? `<button onclick="updateBookingStatus('${b.id}','intransit');closeBookingModal()" class="btn-action bg-yellow-500 text-white flex-1">Mark In Transit</button>` : ''}
+        ${b.status === 'intransit' ? `<button onclick="updateBookingStatus('${b.id}','delivered');closeBookingModal()" class="btn-action btn-success flex-1">Mark Delivered</button>` : ''}
+      </div>
+    </div>
+  `;
+  document.getElementById('bookingDetailModal').classList.add('active');
+}
+
+function closeBookingModal() {
+  document.getElementById('bookingDetailModal').classList.remove('active');
+}
+
+function exportCSV() {
+  const bookings = getBookings();
+  const headers = ['ID','Name','Phone','Email','Service','Pickup','Drop','Bike','Date','Amount','Status','Created'];
+  const rows = bookings.map(b => [b.id,b.name,b.phone,b.email,b.service,b.pickup,b.drop,b.bike,b.pickupDate,b.price,b.status,b.createdAt]);
+  const csv = [headers,...rows].map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='bikey_bookings.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── Services Admin ────────────────────────────────────────────────────────────
+function renderServicesAdmin() {
+  const services = getServices();
+  const grid = document.getElementById('servicesAdminGrid');
+  grid.innerHTML = services.map(s => `
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+      <div class="h-2 ${s.headerColor}"></div>
+      <div class="p-4">
+        <div class="flex items-start justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <div class="w-9 h-9 rounded-xl ${s.iconBg} flex items-center justify-center text-sm">
+              <i class="fa-solid ${s.icon}"></i>
+            </div>
+            <div>
+              <h3 class="font-display font-bold text-gray-900 text-sm">${s.name}</h3>
+              <p class="text-xs text-gray-500">${s.subtitle}</p>
+            </div>
+          </div>
+          <span class="text-xs px-2 py-0.5 rounded-full ${s.active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}">
+            ${s.active ? 'Active' : 'Hidden'}
+          </span>
+        </div>
+        <p class="text-xs text-gray-500 mb-3 line-clamp-2">${s.description}</p>
+        <div class="flex items-center justify-between mb-3">
+          <span class="font-display font-bold text-red-600">₹${s.price.toLocaleString()}</span>
+          <span class="text-xs text-gray-500">${s.duration}</span>
+        </div>
+        <div class="flex gap-2">
+          <button onclick='openServiceModal(${JSON.stringify(s)})' class="btn-action btn-primary flex-1 text-xs py-2"><i class="fa-solid fa-edit mr-1"></i> Edit</button>
+          <button onclick="toggleServiceActive(${s.id})" class="btn-action text-xs py-2 ${s.active ? 'bg-gray-100 text-gray-600' : 'bg-green-100 text-green-700'} flex-1">
+            ${s.active ? 'Hide' : 'Show'}
+          </button>
+          <button onclick="deleteService(${s.id})" class="btn-action btn-danger text-xs py-2 px-3"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+let editingServiceId = null;
+
+function openServiceModal(service) {
+  editingServiceId = service ? service.id : null;
+  document.getElementById('serviceModalTitle').textContent = service ? 'Edit Service' : 'Add Service';
+  const fields = {svc_name:'name',svc_subtitle:'subtitle',svc_description:'description',svc_badge:'badge',svc_badgeColor:'badgeColor',svc_headerColor:'headerColor',svc_icon:'icon',svc_iconBg:'iconBg',svc_duration:'duration'};
+  Object.entries(fields).forEach(([elId, key]) => {
+    document.getElementById(elId).value = service ? (service[key]||'') : '';
+  });
+  document.getElementById('svc_price').value = service ? service.price : '';
+  document.getElementById('svc_active').checked = service ? service.active : true;
+  document.getElementById('svc_id').value = service ? service.id : '';
+  document.getElementById('serviceModal').classList.add('active');
+}
+
+function closeServiceModal() {
+  document.getElementById('serviceModal').classList.remove('active');
+}
+
+function saveService() {
+  const name = document.getElementById('svc_name').value.trim();
+  const price = parseInt(document.getElementById('svc_price').value);
+  if (!name || isNaN(price)) { showToast('Name and price are required.', 'error'); return; }
+  const services = getServices();
+  const svc = {
+    id: editingServiceId || Date.now(),
+    name,
+    subtitle: document.getElementById('svc_subtitle').value.trim(),
+    description: document.getElementById('svc_description').value.trim(),
+    price,
+    duration: document.getElementById('svc_duration').value.trim() || '3–5 Days',
+    badge: document.getElementById('svc_badge').value.trim(),
+    badgeColor: document.getElementById('svc_badgeColor').value.trim() || 'bg-red-100 text-red-700',
+    headerColor: document.getElementById('svc_headerColor').value.trim() || 'bg-gradient-to-r from-red-500 to-orange-500',
+    icon: document.getElementById('svc_icon').value.trim() || 'fa-motorcycle',
+    iconBg: document.getElementById('svc_iconBg').value.trim() || 'bg-red-50 text-red-500',
+    active: document.getElementById('svc_active').checked
+  };
+  if (editingServiceId) {
+    const idx = services.findIndex(s => s.id == editingServiceId);
+    if (idx !== -1) services[idx] = svc; else services.push(svc);
+  } else {
+    services.push(svc);
+  }
+  saveServices(services);
+  closeServiceModal();
+  renderServicesAdmin();
+  showToast('Service saved!', 'success');
+}
+
+function toggleServiceActive(id) {
+  const services = getServices();
+  const idx = services.findIndex(s => s.id == id);
+  if (idx !== -1) { services[idx].active = !services[idx].active; saveServices(services); renderServicesAdmin(); }
+}
+
+function deleteService(id) {
+  if (!confirm('Delete this service?')) return;
+  saveServices(getServices().filter(s => s.id != id));
+  renderServicesAdmin();
+  showToast('Service deleted.', 'success');
+}
+
+// ── Settings ──────────────────────────────────────────────────────────────────
+function loadSettingsForm() {
+  const s = getSettings();
+  const fields = ['companyName','tagline','heroTitle','heroSubtitle','whyTitle','phone','whatsapp','email','footerCopy','upiId','adminUser'];
+  fields.forEach(k => {
+    const el = document.getElementById('set_' + k);
+    if (el) el.value = s[k] || '';
+  });
+  document.getElementById('set_adminPass').value = '';
+}
+
+function saveAllSettings() {
+  const s = getSettings();
+  const fields = ['companyName','tagline','heroTitle','heroSubtitle','whyTitle','phone','whatsapp','email','footerCopy','upiId','adminUser'];
+  fields.forEach(k => {
+    const el = document.getElementById('set_' + k);
+    if (el) s[k] = el.value.trim();
+  });
+  const newPass = document.getElementById('set_adminPass').value;
+  if (newPass) s.adminPass = newPass;
+  saveSettings(s);
+  applyBrand();
+  showToast('✅ Settings saved! Refresh the main site to see changes.', 'success');
+}
+
+// ── FAQs Admin ────────────────────────────────────────────────────────────────
+function renderFaqsAdmin() {
+  const faqs = getFaqs();
+  const list = document.getElementById('faqsAdminList');
+  list.innerHTML = faqs.map((f, i) => `
+    <div class="bg-white rounded-xl border border-slate-100 p-4">
+      <div class="grid grid-cols-1 gap-2 mb-3">
+        <div>
+          <label class="text-xs font-semibold text-gray-600 mb-1 block">Question</label>
+          <input type="text" value="${f.q.replace(/"/g,'&quot;')}" class="form-input" id="faq_q_${i}" placeholder="Question"/>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-gray-600 mb-1 block">Answer</label>
+          <textarea class="form-input" id="faq_a_${i}" rows="2" placeholder="Answer">${f.a}</textarea>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="saveFaqRow(${i})" class="btn-action btn-success text-xs py-1.5">Save</button>
+        <button onclick="deleteFaqRow(${i})" class="btn-action btn-danger text-xs py-1.5">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function saveFaqRow(i) {
+  const faqs = getFaqs();
+  faqs[i].q = document.getElementById('faq_q_'+i).value;
+  faqs[i].a = document.getElementById('faq_a_'+i).value;
+  saveFaqs(faqs);
+  showToast('FAQ saved!', 'success');
+}
+
+function deleteFaqRow(i) {
+  if (!confirm('Delete this FAQ?')) return;
+  const faqs = getFaqs();
+  faqs.splice(i, 1);
+  saveFaqs(faqs);
+  renderFaqsAdmin();
+  showToast('FAQ deleted.', 'success');
+}
+
+function addFaq() {
+  const faqs = getFaqs();
+  faqs.push({q:'New Question', a:'Answer here.'});
+  saveFaqs(faqs);
+  renderFaqsAdmin();
+}
+
+// ── Features Admin ────────────────────────────────────────────────────────────
+function renderFeaturesAdmin() {
+  const features = getFeatures();
+  const list = document.getElementById('featuresAdminList');
+  list.innerHTML = features.map((f, i) => `
+    <div class="bg-white rounded-xl border border-slate-100 p-4">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
+        <div>
+          <label class="text-xs font-semibold text-gray-600 mb-1 block">Icon (fa- name)</label>
+          <input type="text" value="${f.icon}" class="form-input" id="feat_icon_${i}" placeholder="fa-shield-halved"/>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-gray-600 mb-1 block">Icon Color Class</label>
+          <input type="text" value="${f.color}" class="form-input" id="feat_color_${i}" placeholder="text-green-500"/>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-gray-600 mb-1 block">Title</label>
+          <input type="text" value="${f.title}" class="form-input" id="feat_title_${i}"/>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-gray-600 mb-1 block">Description</label>
+          <input type="text" value="${f.desc}" class="form-input" id="feat_desc_${i}"/>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="saveFeatureRow(${i})" class="btn-action btn-success text-xs py-1.5">Save</button>
+        <button onclick="deleteFeatureRow(${i})" class="btn-action btn-danger text-xs py-1.5">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function saveFeatureRow(i) {
+  const features = getFeatures();
+  features[i] = {
+    icon: document.getElementById('feat_icon_'+i).value,
+    color: document.getElementById('feat_color_'+i).value,
+    title: document.getElementById('feat_title_'+i).value,
+    desc: document.getElementById('feat_desc_'+i).value
+  };
+  saveFeatures(features);
+  showToast('Feature saved!', 'success');
+}
+
+function deleteFeatureRow(i) {
+  if (!confirm('Delete this feature?')) return;
+  const features = getFeatures();
+  features.splice(i, 1);
+  saveFeatures(features);
+  renderFeaturesAdmin();
+  showToast('Feature deleted.', 'success');
+}
+
+function addFeature() {
+  const features = getFeatures();
+  features.push({icon:'fa-star',color:'text-yellow-500',title:'New Feature',desc:'Description here.'});
+  saveFeatures(features);
+  renderFeaturesAdmin();
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast ' + type;
+  setTimeout(() => t.classList.add('show'), 10);
+  setTimeout(() => t.classList.remove('show'), 4500);
+}
+
+// ── Modal outside click ────────────────────────────────────────────────────────
+document.getElementById('serviceModal').addEventListener('click', function(e){ if(e.target===this)closeServiceModal(); });
+document.getElementById('bookingDetailModal').addEventListener('click', function(e){ if(e.target===this)closeBookingModal(); });
+</script>
+</body>
+</html>
